@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ parking.name }}{% endblock %}
+{% block content %}
+<div class="detail-wrap">
+  <div class="detail-header">
+    <a href="{{ url_for('home') }}" class="btn btn-outline btn-sm mb-2">← Back</a>
+    <h1>{{ parking.name }}</h1>
+    <div class="meta">
+      {% if parking.address %}<span>📍 {{ parking.address }}</span>{% endif %}
+      <span>💰 ₹{{ parking.price_per_hour }}/hr</span>
+      <span class="{% if parking.available_slots > 0 %}text-green{% else %}text-red{% endif %}">
+        {% if parking.available_slots > 0 %}✅ {{ parking.available_slots }} slots available{% else %}❌ Lot Full{% endif %}
+      </span>
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <!-- Left: images + info -->
+    <div>
+      <!-- Image Carousel -->
+      {% if images %}
+        <div class="carousel">
+          <div class="carousel-track">
+            {% for img in images %}
+              <div class="carousel-slide">
+                <img src="{{ url_for('static', filename='uploads/' ~ img.filename) }}" alt="{{ parking.name }}">
+              </div>
+            {% endfor %}
+          </div>
+          {% if images|length > 1 %}
+            <button class="carousel-btn prev">‹</button>
+            <button class="carousel-btn next">›</button>
+            <div class="carousel-dots">
+              {% for img in images %}<span class="dot {% if loop.first %}active{% endif %}"></span>{% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% else %}
+        <div style="height:300px;background:var(--navy-mid);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:4rem;opacity:.3">🅿</div>
+      {% endif %}
+
+      <!-- Description -->
+      {% if parking.description %}
+        <div style="margin-top:1.5rem">
+          <h3 style="font-family:var(--font-head);margin-bottom:.5rem">About this parking</h3>
+          <p style="color:var(--text-muted);line-height:1.7">{{ parking.description }}</p>
+        </div>
+      {% endif %}
+
+      <!-- Amenities -->
+      {% if amenities %}
+        <div style="margin-top:1.5rem">
+          <h3 style="font-family:var(--font-head);margin-bottom:.7rem">Amenities</h3>
+          <div class="amenity-list">
+            {% for a in amenities %}
+              <span class="amenity-tag">✓ {{ a.strip() }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <!-- Map Preview -->
+      <div style="margin-top:1.5rem">
+        <h3 style="font-family:var(--font-head);margin-bottom:.7rem">Location</h3>
+        <div id="mini-map" style="height:250px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border)"></div>
+      </div>
+    </div>
+
+    <!-- Right: booking sidebar -->
+    <div class="booking-sidebar">
+      <div class="price-display">
+        <div class="price">₹{{ parking.price_per_hour }}</div>
+        <small>per hour</small>
+      </div>
+
+      <!-- Slot meter -->
+      <div class="slot-meter">
+        <div class="label">
+          <span>Availability</span>
+          <span>{{ parking.available_slots }}/{{ parking.total_slots }}</span>
+        </div>
+        <div class="meter-bar">
+          {% set pct = (parking.available_slots / parking.total_slots * 100) if parking.total_slots > 0 else 0 %}
+          <div class="meter-fill {% if pct < 20 %}low{% elif pct < 60 %}mid{% endif %}"
+               style="width:{{ pct }}%"></div>
+        </div>
+      </div>
+
+      {% if parking.available_slots > 0 %}
+        {% if current_user %}
+          <a href="{{ url_for('book', pid=parking.id) }}" class="btn btn-primary btn-full btn-lg">
+            Reserve a Spot
+          </a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-primary btn-full btn-lg">
+            Login to Book
+          </a>
+        {% endif %}
+      {% else %}
+        <button class="btn btn-outline btn-full btn-lg" disabled style="opacity:.5;cursor:not-allowed">
+          Lot is Full
+        </button>
+      {% endif %}
+
+      <div style="margin-top:1.2rem;font-size:.82rem;color:var(--text-muted);text-align:center">
+        Free cancellation before slot starts
+      </div>
+
+      {% if parking.amenities %}
+        <div style="margin-top:1.5rem;border-top:1px solid var(--border);padding-top:1rem">
+          <div style="font-size:.85rem;font-weight:600;margin-bottom:.7rem">Highlights</div>
+          {% for a in amenities %}
+            <div style="display:flex;align-items:center;gap:.5rem;font-size:.83rem;color:var(--text-muted);padding:.25rem 0">
+              <span style="color:var(--amber)">✓</span> {{ a.strip() }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const miniMap = L.map('mini-map', {zoomControl:false, scrollWheelZoom:false})
+  .setView([{{ parking.latitude }}, {{ parking.longitude }}], 15);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(miniMap);
+L.marker([{{ parking.latitude }}, {{ parking.longitude }}], {
+  icon: L.divIcon({
+    html:`<div style="width:24px;height:24px;background:#f59e0b;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid rgba(255,255,255,.4)"></div>`,
+    iconSize:[24,24], iconAnchor:[12,24], className:''
+  })
+}).addTo(miniMap).bindPopup('{{ parking.name }}').openPopup();
+</script>
+{% endblock %}

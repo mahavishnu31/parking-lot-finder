@@ -1,0 +1,23 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+venv/
+.env
+
+# SQLite temporary files
+*.db-shm
+*.db-wal
+
+# macOS
+.DS_Store
+
+# VS Code
+.vscode/
+
+# Python
+.python-version
+
+# Logs
+*.log

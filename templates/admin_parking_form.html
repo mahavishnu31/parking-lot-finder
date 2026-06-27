@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}{% if parking %}Edit{% else %}Add{% endif %} Parking{% endblock %}
+{% block content %}
+<div class="admin-wrap">
+  <div class="admin-header">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline btn-sm mb-2">← Dashboard</a>
+    <h1>{% if parking %}✏️ Edit Parking{% else %}➕ Add New Parking{% endif %}</h1>
+  </div>
+
+  <div style="max-width:800px">
+    <form method="POST" enctype="multipart/form-data"
+          action="{% if parking %}{{ url_for('admin_edit_parking', pid=parking.id) }}{% else %}{{ url_for('admin_add_parking') }}{% endif %}">
+
+      <div class="form-card" style="max-width:100%;margin-bottom:1.5rem">
+        <h3 style="font-size:1rem;font-weight:600;margin-bottom:1.2rem;color:var(--amber)">Basic Information</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Parking Name *</label>
+            <input type="text" name="name" class="form-control" required
+                   value="{{ parking.name if parking else '' }}" placeholder="Central Park Garage">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Address</label>
+            <input type="text" name="address" class="form-control"
+                   value="{{ parking.address if parking else '' }}" placeholder="123 Main Street">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Total Slots *</label>
+            <input type="number" name="total_slots" class="form-control" required min="1"
+                   value="{{ parking.total_slots if parking else '' }}" placeholder="50">
+          </div>
+          {% if parking %}
+          <div class="form-group">
+            <label class="form-label">Available Slots</label>
+            <input type="number" name="available_slots" class="form-control" min="0"
+                   value="{{ parking.available_slots }}" max="{{ parking.total_slots }}">
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Price per Hour (₹) *</label>
+          <input type="number" name="price_per_hour" class="form-control" required min="0" step="0.5"
+                 value="{{ parking.price_per_hour if parking else '' }}" placeholder="40">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Latitude *</label>
+            <input type="number" name="latitude" class="form-control" required step="any"
+                   value="{{ parking.latitude if parking else '' }}" placeholder="13.0827">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Longitude *</label>
+            <input type="number" name="longitude" class="form-control" required step="any"
+                   value="{{ parking.longitude if parking else '' }}" placeholder="80.2707">
+          </div>
+        </div>
+        <div class="form-text">💡 Use <a href="https://www.latlong.net" target="_blank" style="color:var(--amber)">latlong.net</a> to find coordinates</div>
+
+        <div class="form-group mt-2">
+          <label class="form-label">Description</label>
+          <textarea name="description" class="form-control" placeholder="Describe this parking location…">{{ parking.description if parking else '' }}</textarea>
+        </div>
+      </div>
+
+      <!-- Amenities -->
+      <div class="form-card" style="max-width:100%;margin-bottom:1.5rem">
+        <h3 style="font-size:1rem;font-weight:600;margin-bottom:1.2rem;color:var(--amber)">Amenities</h3>
+        <div class="checkbox-group">
+          {% set all_amenities = ['CCTV', '24/7', 'EV Charging', 'Valet', 'Handicap', 'Bikes', 'Shuttle', 'Covered'] %}
+          {% set selected = amenities_list if amenities_list is defined else [] %}
+          {% for a in all_amenities %}
+            <label class="checkbox-label">
+              <input type="checkbox" name="amenities" value="{{ a }}"
+                     {% if a in selected %}checked{% endif %}>
+              {{ a }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Images -->
+      <div class="form-card" style="max-width:100%;margin-bottom:1.5rem">
+        <h3 style="font-size:1rem;font-weight:600;margin-bottom:1.2rem;color:var(--amber)">Images</h3>
+
+        {% if images is defined and images %}
+          <div style="margin-bottom:1rem">
+            <div class="form-label">Current Images</div>
+            <div class="image-preview-grid">
+              {% for img in images %}
+                <div class="image-preview-item">
+                  <img src="{{ url_for('static', filename='uploads/' ~ img.filename) }}" alt="">
+                  <button type="button" class="del-btn" onclick="deleteImage({{ img.id }}, this)">✕</button>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <label class="file-drop" for="images-input">
+          <div>📷 Click or drag images here</div>
+          <div style="font-size:.78rem;margin-top:.3rem">PNG, JPG, WEBP up to 5MB each</div>
+          <input type="file" id="images-input" name="images" multiple accept="image/*">
+        </label>
+        <div class="image-preview-grid" id="new-images-preview"></div>
+      </div>
+
+      <!-- Location picker map -->
+      <div class="form-card" style="max-width:100%;margin-bottom:1.5rem">
+        <h3 style="font-size:1rem;font-weight:600;margin-bottom:.8rem;color:var(--amber)">Pick Location on Map</h3>
+        <p style="font-size:.83rem;color:var(--text-muted);margin-bottom:.8rem">Click anywhere on the map to set coordinates automatically.</p>
+        <div id="picker-map" style="height:300px;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border)"></div>
+      </div>
+
+      <div style="display:flex;gap:1rem">
+        <button type="submit" class="btn btn-primary btn-lg">
+          {% if parking %}💾 Save Changes{% else %}✅ Add Parking{% endif %}
+        </button>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline btn-lg">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Attach new-images preview to file-drop
+const imgInput = document.getElementById('images-input');
+const preview  = document.getElementById('new-images-preview');
+if(imgInput) imgInput.addEventListener('change', () => updatePreview(imgInput, preview));
+
+// Location picker map
+const latInput = document.querySelector('[name=latitude]');
+const lngInput = document.querySelector('[name=longitude]');
+const initLat  = parseFloat(latInput.value) || 13.0827;
+const initLng  = parseFloat(lngInput.value) || 80.2707;
+
+const pickerMap = L.map('picker-map').setView([initLat, initLng], 13);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(pickerMap);
+
+let pickMarker = L.marker([initLat, initLng]).addTo(pickerMap);
+pickerMap.on('click', e => {
+  pickMarker.setLatLng(e.latlng);
+  latInput.value = e.latlng.lat.toFixed(6);
+  lngInput.value = e.latlng.lng.toFixed(6);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Parking Map{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css">
+<style>
+  body { overflow: hidden; }
+  footer { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="position:relative">
+  <!-- Map -->
+  <div id="map"></div>
+
+  <!-- Sidebar list -->
+  <div class="map-sidebar">
+    <div class="map-sidebar-header">
+      <h3>🅿 {{ parkings|length }} Locations</h3>
+      <div style="margin-top:.5rem">
+        <input id="map-search" class="form-control" style="font-size:.82rem;padding:.45rem .7rem" placeholder="Search location…">
+      </div>
+    </div>
+    <div class="map-list">
+      {% for p in parkings %}
+        <div class="map-list-item" data-pid="{{ p.id }}">
+          <div class="name">{{ p.name }}</div>
+          <div class="info">
+            <span style="color:{% if p.available_slots > 0 %}var(--green){% else %}var(--red){% endif %}">
+              {% if p.available_slots > 0 %}{{ p.available_slots }} free{% else %}Full{% endif %}
+            </span>
+            <span>₹{{ p.price_per_hour }}/hr</span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="map-controls">
+    <button class="map-btn" onclick="locateUser()">📍 My Location</button>
+    <button class="map-btn" onclick="searchLocation()">🔍 Search</button>
+    <button class="map-btn" onclick="if(routeControl){map.removeControl(routeControl);routeControl=null;}">🗑 Clear Route</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+<script>
+const PARKINGS = {{ parkings | tojson }};
+const parkingData = PARKINGS.map(p => ({
+  id: p.id, name: p.name, address: p.address || '',
+  lat: p.latitude, lng: p.longitude,
+  available_slots: p.available_slots,
+  total_slots: p.total_slots,
+  price: p.price_per_hour
+}));
+initMap(parkingData);
+</script>
+{% endblock %}

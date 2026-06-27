@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}My Bookings{% endblock %}
+{% block content %}
+<div class="bookings-wrap">
+  <div class="section-header">
+    <h2 style="font-family:var(--font-head);font-size:2rem">My Bookings</h2>
+    <p style="color:var(--text-muted)">View and manage your parking reservations</p>
+  </div>
+
+  {% if bookings %}
+    {% for b in bookings %}
+      <div class="booking-item">
+        <div style="font-size:2rem;flex-shrink:0">🅿</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:1rem">{{ b.parking_name }}</div>
+          {% if b.address %}<div style="font-size:.82rem;color:var(--text-muted)">📍 {{ b.address }}</div>{% endif %}
+          <div style="font-size:.82rem;color:var(--text-muted);margin-top:.3rem;display:flex;gap:1rem;flex-wrap:wrap">
+            <span>🕐 {{ b.start_time[:16].replace('T',' ') }}</span>
+            <span>→ {{ b.end_time[:16].replace('T',' ') }}</span>
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-family:var(--font-head);font-size:1.3rem;color:var(--amber)">₹{{ '%.2f'|format(b.total_price) }}</div>
+          <span class="booking-status status-{{ b.status }}">{{ b.status }}</span>
+        </div>
+        {% if b.status == 'active' %}
+          <form method="POST" action="{{ url_for('cancel_booking', bid=b.id) }}" style="flex-shrink:0">
+            <button type="submit" class="btn btn-outline btn-sm"
+                    data-confirm="Cancel this booking? The slot will be freed.">
+              Cancel
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <div class="icon">📋</div>
+      <h3>No bookings yet</h3>
+      <p>Find a parking spot and make your first reservation.</p>
+      <a href="{{ url_for('home') }}" class="btn btn-primary mt-2">Explore Parking</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block content %}
+<div class="error-wrap">
+  <div class="error-code">{{ code }}</div>
+  <div class="error-msg">
+    {% if code == 403 %}Access Denied
+    {% elif code == 404 %}Page Not Found
+    {% else %}Server Error{% endif %}
+  </div>
+  <div class="error-sub">{{ msg }}</div>
+  <a href="{{ url_for('home') }}" class="btn btn-primary btn-lg">← Go Home</a>
+</div>
+{% endblock %}

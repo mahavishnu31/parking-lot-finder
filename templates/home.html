@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Explore Parking{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-tag">🚗 Smart Parking Platform</div>
+  <h1>Find <em>Perfect Parking</em><br>In Seconds</h1>
+  <p>Discover, compare and book parking spots near you. Real-time availability, transparent pricing.</p>
+
+  <form class="search-bar" action="{{ url_for('home') }}" method="GET">
+    <input type="text" name="q" id="search-input" placeholder="Search by name or address…" value="{{ q }}" autocomplete="off">
+    <select name="status" class="filter-select">
+      <option value="" {% if not status %}selected{% endif %}>All</option>
+      <option value="available" {% if status=='available' %}selected{% endif %}>Available</option>
+      <option value="full" {% if status=='full' %}selected{% endif %}>Full</option>
+    </select>
+    <button type="submit" class="btn-search">🔍 Search</button>
+  </form>
+
+  <div class="hero-stats">
+    <div class="stat-item">
+      <div class="num">{{ parkings|length }}+</div>
+      <div class="lbl">Locations</div>
+    </div>
+    <div class="stat-item">
+      <div class="num">24/7</div>
+      <div class="lbl">Available</div>
+    </div>
+    <div class="stat-item">
+      <div class="num">₹15+</div>
+      <div class="lbl">Starting Price</div>
+    </div>
+  </div>
+</section>
+
+<!-- Listings -->
+<div class="section">
+  <div class="section-header">
+    <h2>Available Parking Locations</h2>
+    <p>
+      {% if q %}Results for "<strong>{{ q }}</strong>"{% else %}All parking spots near you{% endif %}
+      — {{ parkings|length }} found
+    </p>
+  </div>
+
+  {% if parkings %}
+    <div class="cards-grid" id="parking-grid">
+      {% for item in parkings %}
+        {% set p = item.parking %}
+        <div class="parking-card-wrap" data-name="{{ p.name }}" data-address="{{ p.address or '' }}">
+          <div class="parking-card">
+            <a href="{{ url_for('parking_detail', pid=p.id) }}" style="display:contents">
+              <div class="card-img-wrap">
+                {% if item.image %}
+                  <img src="{{ url_for('static', filename='uploads/' ~ item.image) }}" alt="{{ p.name }}" loading="lazy">
+                {% else %}
+                  <div class="card-img-placeholder">
+                    <span class="icon">🅿</span>
+                    <span>No Image</span>
+                  </div>
+                {% endif %}
+                <span class="badge-status {% if p.available_slots > 0 %}badge-available{% else %}badge-full{% endif %}">
+                  {% if p.available_slots > 0 %}Available{% else %}Full{% endif %}
+                </span>
+              </div>
+            </a>
+            <div class="card-body">
+              <div class="card-title">{{ p.name }}</div>
+              {% if p.address %}
+                <div class="card-address">📍 {{ p.address }}</div>
+              {% endif %}
+              <div class="card-meta">
+                <div class="card-price">₹{{ p.price_per_hour }}<small>/hr</small></div>
+                <div class="card-slots"><strong>{{ p.available_slots }}</strong>/{{ p.total_slots }} free</div>
+              </div>
+              {% if p.available_slots > 0 %}
+                <a href="{{ url_for('book', pid=p.id) }}" class="card-action">Reserve Now</a>
+              {% else %}
+                <span class="card-action disabled">Lot Full</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="icon">🅿</div>
+      <h3>No parking spots found</h3>
+      <p>Try a different search or clear the filters.</p>
+      <a href="{{ url_for('home') }}" class="btn btn-primary mt-2">Clear Search</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

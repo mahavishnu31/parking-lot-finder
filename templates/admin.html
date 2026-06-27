@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="admin-wrap">
+  <div class="admin-header">
+    <h1>⚙ Admin Dashboard</h1>
+    <p style="color:var(--text-muted)">Manage your parking platform</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon amber">👥</div>
+      <div class="stat-info">
+        <div class="num">{{ total_users }}</div>
+        <div class="lbl">Registered Users</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon teal">🅿</div>
+      <div class="stat-info">
+        <div class="num">{{ total_parkings }}</div>
+        <div class="lbl">Parking Locations</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">📋</div>
+      <div class="stat-info">
+        <div class="num">{{ total_bookings }}</div>
+        <div class="lbl">Active Bookings</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon amber">💰</div>
+      <div class="stat-info">
+        <div class="num">₹{{ '%.0f'|format(revenue) }}</div>
+        <div class="lbl">Total Revenue</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parking Management -->
+  <div class="data-table-wrap" style="margin-bottom:2rem">
+    <div class="table-header">
+      <h3>🅿 Parking Locations</h3>
+      <a href="{{ url_for('admin_add_parking') }}" class="btn btn-primary btn-sm">+ Add Parking</a>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Name</th><th>Address</th>
+            <th>Slots</th><th>Available</th><th>Price/hr</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in parkings %}
+            <tr>
+              <td style="color:var(--text-muted)">{{ p.id }}</td>
+              <td><strong>{{ p.name }}</strong></td>
+              <td style="color:var(--text-muted)">{{ p.address or '—' }}</td>
+              <td>{{ p.total_slots }}</td>
+              <td>
+                <span class="{% if p.available_slots > 0 %}text-green{% else %}text-red{% endif %} fw-600">
+                  {{ p.available_slots }}
+                </span>
+              </td>
+              <td class="text-amber fw-600">₹{{ p.price_per_hour }}</td>
+              <td>
+                <div class="actions">
+                  <a href="{{ url_for('parking_detail', pid=p.id) }}" class="btn btn-outline btn-sm">View</a>
+                  <a href="{{ url_for('admin_edit_parking', pid=p.id) }}" class="btn btn-teal btn-sm">Edit</a>
+                  <form method="POST" action="{{ url_for('admin_delete_parking', pid=p.id) }}" style="display:inline">
+                    <button type="submit" class="btn btn-danger btn-sm"
+                            data-confirm="Delete '{{ p.name }}'? This cannot be undone.">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="text-center text-muted" style="padding:2rem">No parking locations yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent Bookings -->
+  <div class="data-table-wrap">
+    <div class="table-header">
+      <h3>📋 Recent Bookings</h3>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th><th>User</th><th>Parking</th>
+            <th>Start</th><th>End</th><th>Price</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in recent_books %}
+            <tr>
+              <td style="color:var(--text-muted)">{{ b.id }}</td>
+              <td>{{ b.user_name }}</td>
+              <td>{{ b.parking_name }}</td>
+              <td style="font-size:.82rem;color:var(--text-muted)">{{ b.start_time[:16].replace('T',' ') }}</td>
+              <td style="font-size:.82rem;color:var(--text-muted)">{{ b.end_time[:16].replace('T',' ') }}</td>
+              <td class="text-amber fw-600">₹{{ '%.2f'|format(b.total_price) }}</td>
+              <td><span class="booking-status status-{{ b.status }}">{{ b.status }}</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="text-center text-muted" style="padding:2rem">No bookings yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
